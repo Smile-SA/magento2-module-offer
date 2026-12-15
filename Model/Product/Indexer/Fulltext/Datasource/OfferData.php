@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Smile\Offer\Model\Product\Indexer\Fulltext\Datasource;
 
+use Magento\Catalog\Model\Product;
 use Magento\Customer\Api\Data\GroupInterface as CustomerGroupInterface;
+use Magento\Framework\Indexer\CacheContext;
 use Smile\ElasticsuiteCore\Api\Index\DatasourceInterface;
 use Smile\Offer\Model\ResourceModel\Product\Indexer\Fulltext\Datasource\OfferData as ResourceModel;
 
@@ -13,8 +15,10 @@ use Smile\Offer\Model\ResourceModel\Product\Indexer\Fulltext\Datasource\OfferDat
  */
 class OfferData implements DatasourceInterface
 {
-    public function __construct(private ResourceModel $resourceModel)
-    {
+    public function __construct(
+        private ResourceModel $resourceModel,
+        private CacheContext $cacheContext
+    ) {
     }
 
     /**
@@ -22,6 +26,7 @@ class OfferData implements DatasourceInterface
      */
     public function addData($storeId, array $indexData)
     {
+        $productIds = [];
         $offerData = $this->resourceModel->loadOfferData(array_keys($indexData));
 
         foreach ($offerData as $offerDataRow) {
@@ -33,6 +38,12 @@ class OfferData implements DatasourceInterface
             $offerDataRow['seller_id'] = (int) $offerDataRow['seller_id'];
             $offerDataRow['is_available'] = (bool) ($offerDataRow['is_available'] ?? false);
             $indexData[$productId]['offer'][] = $offerDataRow;
+            $productIds[$productId] = $productId;
+        }
+
+        // Clean the product pages cache: offer prices and availability come from this index.
+        if ($productIds) {
+            $this->cacheContext->registerEntities(Product::CACHE_TAG, array_values($productIds));
         }
 
         return $indexData;

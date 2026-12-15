@@ -21,6 +21,11 @@
         <exclude name="Magento2.Legacy.InstallUpgrade.ObsoleteUpgradeSchemaScript"/>
     </rule>
 
+    <!-- The overrides add the native return types declared by OfferSearchResultsInterface -->
+    <rule ref="Generic.CodeAnalysis.UselessOverridingMethod">
+        <exclude-pattern>Model/OfferSearchResults.php</exclude-pattern>
+    </rule>
+
     <file>.</file>
     <exclude-pattern>vendor/*</exclude-pattern>
 </ruleset>
